@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1019">
+  <title>盯盘雷达 · 比特币与美股</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="radar-mark" aria-hidden="true"><i></i></span>
+        <span>盯盘雷达</span>
+      </div>
+      <div class="header-actions">
+        <span class="status-pill" id="runner-status"><i></i><span>连接本机</span></span>
+        <button class="button settings-button" type="button" id="open-settings"><span class="settings-icon" aria-hidden="true">⚙</span> 提醒设置</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div id="offline" class="connection-banner" hidden>后台连接已断开。请在 Mac 上重新打开「启动盯盘.command」。</div>
+    <section aria-labelledby="market-title">
+      <div class="section-heading overview-heading">
+        <h1 id="market-title">市场概览</h1>
+        <div class="clock"><time id="clock"></time><span>北京时间</span></div>
+      </div>
+      <div class="overview-grid">
+        <div class="panel btc-overview">
+          <div class="btc-info">
+            <div class="market-identity">
+              <span class="coin-icon" aria-hidden="true">₿</span>
+              <div><b>比特币</b><span>BTC / USD</span></div>
+            </div>
+            <div class="quote-line">
+              <span class="price" id="btc-price">—</span>
+              <span class="change" id="btc-change" hidden></span>
+            </div>
+          </div>
+          <canvas id="sparkline" aria-hidden="true"></canvas>
+          <div class="market-foot">
+            <span id="btc-timestamp">Coinbase · 等待成交</span>
+            <span id="btc-connection" class="dot-label" data-state="checking"><i></i><span>连接中</span></span>
+          </div>
+        </div>
+        <div class="panel stock-overview">
+          <div class="stock-head">
+            <div class="market-identity">
+              <span class="stock-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+              <div><b>美股自选</b><a id="stock-source" href="https://cn.tradingview.com/markets/stocks-usa/" rel="noopener noreferrer" target="_blank">TradingView</a></div>
+            </div>
+            <span class="dot-label" id="stock-status" data-state="widget"><i></i><span>报价组件</span></span>
+          </div>
+          <div class="stock-quotes" id="stock-quotes">
+            <iframe id="stock-widget" title="TradingView 美股自选报价" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+            <div id="stock-items" hidden></div>
+          </div>
+          <div class="market-foot">
+            <span id="stock-foot">交易所覆盖与延迟以组件为准</span>
+            <button class="text-button" id="stock-settings" type="button">配置行情</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="workspace-grid">
+      <div class="column">
+        <section class="panel chart-panel" aria-labelledby="chart-title">
+          <div class="panel-head">
+            <div class="panel-heading"><h2 id="chart-title">行情走势</h2><span id="chart-source" class="panel-subtitle">Coinbase Exchange</span></div>
+            <div class="segmented" id="ranges" role="group" aria-label="图表范围">
+              <button type="button" data-hours="1" aria-pressed="false">1小时</button>
+              <button type="button" data-hours="4" aria-pressed="false">4小时</button>
+              <button type="button" data-hours="24" aria-pressed="true">24小时</button>
+            </div>
+          </div>
+          <div class="chart-bar">
+            <label class="symbol-select" for="chart-symbol"><span class="sr">图表标的</span><select id="chart-symbol"><option value="BTC-USD">BTC / USD</option></select></label>
+            <span id="chart-price">—</span>
+            <span id="chart-move" class="change" hidden></span>
+          </div>
+          <div class="chart-area" id="chart-area">
+            <canvas id="price-chart" aria-label="选定标的的美元成交价格走势图" role="img"></canvas>
+            <div id="chart-empty" class="chart-empty">正在读取成交历史</div>
+            <div id="chart-tip" class="chart-tip" hidden><time></time><b></b></div>
+          </div>
+          <div class="chart-footer"><span class="line-key"><i></i> 成交价 · USD</span><span id="chart-note">时间轴使用北京时间</span></div>
+        </section>
+        <section class="panel sources-panel" aria-labelledby="sources-title">
+          <div class="panel-head">
+            <div class="panel-heading"><h2 id="sources-title">数据源状态</h2><span id="source-overall" class="panel-subtitle">等待首次检查</span></div>
+          </div>
+          <div class="source-list" id="sources" aria-live="off"></div>
+        </section>
+      </div>
+      <div class="column">
+        <section class="panel events-panel" aria-labelledby="events-title">
+          <div class="panel-head events-head">
+            <div class="panel-heading"><h2 id="events-title">市场大事件</h2><span id="event-count" class="panel-subtitle">最近 7 天</span></div>
+            <button class="filter-button" type="button" id="priority-filter" aria-pressed="false">仅高影响</button>
+          </div>
+          <div class="event-tabs" id="event-tabs" role="group" aria-label="事件市场">
+            <button type="button" class="tab" data-market="all" aria-pressed="true">全部</button>
+            <button type="button" class="tab" data-market="BTC" aria-pressed="false">比特币</button>
+            <button type="button" class="tab" data-market="US" aria-pressed="false">美股</button>
+          </div>
+          <div class="event-list" id="event-list"><div class="empty">正在检查新闻源</div></div>
+        </section>
+        <section class="panel alerts-panel" aria-labelledby="alerts-title">
+          <div class="panel-head">
+            <div class="panel-heading"><h2 id="alerts-title">提醒记录</h2></div>
+          </div>
+          <div class="alerts-list" id="alerts-list"><div class="empty">暂无提醒</div></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dialog id="event-dialog" class="detail-dialog">
+    <div class="dialog-header">
+      <div class="detail-top" id="detail-meta"></div>
+      <button type="button" class="close-button" data-close="event-dialog" aria-label="关闭事件详情">×</button>
+    </div>
+    <div class="dialog-content" id="event-detail"></div>
+  </dialog>
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-header">
+      <h2 id="settings-title">提醒设置</h2>
+      <button type="button" class="close-button" data-close="settings-dialog" aria-label="关闭提醒设置">×</button>
+    </div>
+    <form class="dialog-content" id="settings-form">
+      <fieldset>
+        <legend>通知</legend>
+        <label class="control-row"><span><b>macOS 系统通知</b><small>关闭网页后，后台进程仍可提醒</small></span><input type="checkbox" name="native" class="switch"></label>
+        <label class="control-row"><span>通知声音</span><input type="checkbox" name="sound" class="switch"></label>
+        <label class="control-row"><span>新闻提醒范围</span><select name="priority"><option value="high">高影响</option><option value="medium">高影响和中影响</option></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>价格异动 <small>15 分钟涨跌幅</small></legend>
+        <div class="thresholds">
+          <label>比特币 <span class="percent-input"><input type="number" name="btcAlert" min="0" max="30" step="0.1" required><span>%</span></span></label>
+          <label>美股 <span class="percent-input"><input type="number" name="usAlert" min="0" max="30" step="0.1" required><span>%</span></span></label>
+        </div>
+        <small class="hint" id="threshold-hint">填 0 可关闭。美股价格提醒需要 Alpaca。</small>
+      </fieldset>
+      <fieldset>
+        <legend>美股自选</legend>
+        <label class="full-label">股票代码 <input type="text" name="symbols" required placeholder="SPY, QQQ, NVDA" maxlength="80" autocomplete="off"></label>
+        <small class="hint">用逗号分隔，最多 8 只。自选也用来筛选个股事件。</small>
+        <details id="alpaca-panel">
+          <summary>接入 Alpaca 实时行情 <span id="alpaca-state"></span></summary>
+          <div class="key-fields">
+            <label class="control-row">行情类型 <select name="stockFeed"><option value="iex">IEX · 单交易所</option><option value="sip">SIP · 需数据权限</option></select></label>
+            <label class="full-label">Key ID <input name="keyId" type="password" autocomplete="off" spellcheck="false" maxlength="200"></label>
+            <label class="full-label">Secret Key <input name="secretKey" type="password" autocomplete="new-password" spellcheck="false" maxlength="200"></label>
+            <label id="remove-keys" class="remove-keys" hidden><input type="checkbox" name="removeKeys"> 移除已保存的密钥</label>
+            <small class="hint">密钥保存在本机，只用于 Alpaca 市场数据接口。</small>
+          </div>
+        </details>
+      </fieldset>
+      <p class="form-message" id="form-message" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button class="button muted-button stop-button" id="stop-button" type="button">停止后台监控</button>
+        <div class="dialog-primary">
+          <button class="button" type="button" id="test-button">测试提醒</button>
+          <button class="button accent-button" type="submit" id="save-button">保存设置</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast-region" id="toasts" aria-live="polite"></div>
+</body>
+</html>

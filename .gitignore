@@ -1,0 +1,4 @@
+.github/radar-state/
+.market-radar/
+*.log
+.DS_Store
